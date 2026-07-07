@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>संविधान साथी</title>
+    <link rel="manifest" href="data:application/manifest+json,{%22name%22:%22संविधान%20साथी%22,%22short_name%22:%22संविधान%20साथी%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22#ffffff%22,%22theme_color%22:%22#1e3a8a%22,%22icons%22:[{%22src%22:%22https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg%22,%22sizes%22:%22512x512%22,%22type%22:%22image/svg+xml%22}]}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: sans-serif; }
+        body { background-color: #f8f9fa; height: 100vh; overflow: hidden; }
+        .screen { display: none; height: 100%; flex-direction: column; }
+        .active-screen { display: flex !important; }
+        .app-bar { background: white; padding: 15px; display: flex; align-items: center; border-bottom: 1px solid #eee; }
+        .app-bar i.back-btn { font-size: 20px; margin-right: 15px; color: #333; cursor: pointer; }
+        .app-bar h2 { color: #0f2c59; font-size: 20px; font-weight: bold; flex: 1; }
+        .content { padding: 15px; flex: 1; overflow-y: auto; padding-bottom: 80px; }
+        
+        /* स्प्लैश स्क्रीन */
+        #splash-screen { position: fixed; width: 100%; height: 100%; background: #ffffff; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; transition: opacity 0.5s; }
+        #splash-screen img { width: 100px; height: auto; margin-bottom: 20px; }
+        .loader-bar { width: 150px; height: 4px; background: #e0e0e0; border-radius: 2px; overflow: hidden; }
+        .loader-progress { width: 40%; height: 100%; background: #1e3a8a; animation: load 1.2s infinite ease-in-out; }
+        @keyframes load { 0% { margin-left: -40%; } 100% { margin-left: 100%; } }
+
+        /* डिज़ाइन एलिमेंट्स */
+        .search-box { display: flex; align-items: center; background: white; border: 1px solid #ddd; padding: 12px; border-radius: 10px; margin-bottom: 20px; }
+        .search-box input { border: none; outline: none; width: 100%; font-size: 16px; margin-left: 10px; }
+        .grid-container { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .grid-card { height: 110px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; font-weight: bold; cursor: pointer; }
+        .blue-card { background: #1e3a8a; } .green-card { background: #10b981; } .purple-card { background: #8b5cf6; } .orange-card { background: #f59e0b; }
+        .grid-card i { font-size: 28px; margin-bottom: 10px; }
+        .list-item { background: white; padding: 16px; border-radius: 12px; border: 1px solid #eee; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+        .detail-box { background: white; border-radius: 12px; padding: 15px; border: 1px solid #eee; margin-bottom: 15px; }
+        
+        /* क्विज़ स्टाइल */
+        .quiz-box { background: white; border-radius: 15px; padding: 20px; border: 1px solid #eee; box-shadow: 0 4px 6px rgba(0,0,0,0.02); margin-bottom: 20px; }
+        .question-text { font-size: 18px; color: #0f2c59; font-weight: bold; margin-bottom: 15px; line-height: 1.4; }
+        .option-btn { width: 100%; padding: 14px; background: #f8f9fa; border: 1px solid #e0e0e0; border-radius: 10px; text-align: left; font-size: 16px; color: #333; margin-bottom: 10px; cursor: pointer; transition: all 0.2s; outline: none; }
+        .option-btn:hover { background: #f1f3f5; }
+        .option-btn.correct { background: #d1fae5 !important; border-color: #10b981 !important; color: #065f46 !important; font-weight: bold; }
+        .option-btn.wrong { background: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b !important; font-weight: bold; }
+        .next-btn { width: 100%; padding: 15px; background: #1e3a8a; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; display: none; }
+        .score-box { text-align: center; background: white; border-radius: 15px; padding: 30px; border: 1px solid #eee; }
+
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: white; display: flex; justify-content: space-around; padding: 12px 0; border-top: 1px solid #eee; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: #888; font-size: 12px; cursor: pointer; }
+        .nav-item.active { color: #1e3a8a; }
+        .nav-item i { font-size: 18px; margin-bottom: 4px; }
+    </style>
+</head>
+<body>
+
+    <div id="splash-screen">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg" alt="Emblem">
+        <h1 style="color:#0f2c59; margin-bottom:10px;">संविधान साथी</h1>
+        <div class="loader-bar"><div class="loader-progress"></div></div>
+    </div>
+
+    <div id="home-screen" class="screen active-screen">
+        <div class="app-bar"><h2>संविधान साथी</h2></div>
+        <div class="content">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass" style="color:#888"></i>
+                <input type="text" id="searchArticles" oninput="searchFunction()" placeholder="अनुच्छेद नंबर या नाम खोजें...">
+            </div>
+            <div id="search-results-list" style="margin-bottom: 20px;"></div>
+            <div class="grid-container" id="main-grid">
+                <div class="grid-card blue-card" onclick="showScreen('parts-screen')"><i class="fa-solid fa-book-open"></i>संविधान पढ़ें</div>
+                <div class="grid-card green-card" onclick="startQuiz()"><i class="fa-solid fa-clipboard-list"></i>Daily Quiz</div>
+                <div class="grid-card purple-card" onclick="startQuiz()"><i class="fa-solid fa-brain"></i>GK Quiz</div>
+                <div class="grid-card orange-card"><i class="fa-solid fa-trophy"></i>Leaderboard</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="parts-screen" class="screen">
+        <div class="app-bar"><i class="fa-solid fa-arrow-left back-btn" onclick="showScreen('home-screen')"></i><h2>भाग (Parts)</h2></div>
+        <div class="content">
+            <div class="list-item" onclick="showArticlesScreen(1, 4, 'Part I - संघ और राज्य क्षेत्र')"><div><h4>Part I</h4><p>संघ और उसका राज्य क्षेत्र</p></div><p style="color:#888">अनु. 1-4 ></p></div>
+            <div class="list-item" onclick="showArticlesScreen(5, 11, 'Part II - नागरिकता')"><div><h4>Part II</h4><p>नागरिकता (Citizenship)</p></div><p style="color:#888">अनु. 5-11 ></p></div>
+            <div class="list-item" onclick="showArticlesScreen(12, 35, 'Part III - मौलिक अधिकार')"><div><h4>Part III</h4><p>मौलिक अधिकार</p></div><p style="color:#888">अनु. 12-35 ></p></div>
+        </div>
+    </div>
+
+    <div id="articles-screen" class="screen">
+        <div class="app-bar"><i class="fa-solid fa-arrow-left back-btn" onclick="showScreen('parts-screen')"></i><h2 id="articles-screen-title">अनुच्छेद सूची</h2></div>
+        <div class="content" id="articles-list-container"></div>
+    </div>
+
+    <div id="detail-screen" class="screen">
+        <div class="app-bar"><i class="fa-solid fa-arrow-left back-btn" onclick="showScreen('articles-screen')"></i><h2 id="detail-title">विवरण</h2></div>
+        <div class="content">
+            <div class="detail-box"><h4 style="color:#1e3a8a; margin-bottom:5px;"><i class="fa-solid fa-gavel"></i> मूल पाठ</h4><p id="text-original"></p></div>
+            <div class="detail-box" style="background:#f0fdf4"><h4 style="color:#10b981; margin-bottom:5px;"><i class="fa-regular fa-face-smile"></i> आसान भाषा</h4><p id="text-easy"></p></div>
+            <div class="detail-box" style="background:#fffbeb"><h4 style="color:#f59e0b; margin-bottom:5px;"><i class="fa-regular fa-lightbulb"></i> उदाहरण</h4><p id="text-example"></p></div>
+        </div>
+    </div>
+
+    <div id="quiz-screen" class="screen">
+        <div class="app-bar"><i class="fa-solid fa-arrow-left back-btn" onclick="showScreen('home-screen')"></i><h2>संविधान क्विज़</h2></div>
+        <div class="content">
+            <div id="quiz-area">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px; color: #555; font-weight: bold;">
+                    <span id="question-number">Question 1/5</span>
+                    <span id="score-counter">Score: 0</span>
+                </div>
+                <div class="quiz-box">
+                    <p class="question-text" id="question-element">सवाल लोड हो रहा है...</p>
+                    <div id="options-container"></div>
+                </div>
+                <button class="next-btn" id="next-button" onclick="nextQuestion()">अगला सवाल</button>
+            </div>
+            
+            <div id="result-area" class="score-box" style="display:none;">
+                <i class="fa-solid fa-trophy" style="font-size: 60px; color: #f59e0b; margin-bottom: 15px;"></i>
+                <h2 style="color: #0f2c59; margin-bottom: 10px;">क्विज़ पूरी हुई!</h2>
+                <h3 style="font-size: 24px; color: #10b981; margin-bottom: 20px;" id="final-score-text">आपका स्कोर: 0/5</h3>
+                <button class="next-btn" style="display:block; background:#10b981;" onclick="showScreen('home-screen')">मुख्य स्क्रीन पर जाएँ</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-nav" id="global-nav">
+        <div class="nav-item active" onclick="showScreen('home-screen')"><i class="fa-solid fa-house"></i>होम</div>
+        <div class="nav-item" onclick="showScreen('parts-screen')"><i class="fa-solid fa-book"></i>संविधान</div>
+        <div class="nav-item" onclick="startQuiz()"><i class="fa-solid fa-lightbulb"></i>क्विज़</div>
+    </div>
+
+    <script>
+        // आर्टिकल्स डेटा
+        const articlesData = [
+            { num: 1, title: "संघ का नाम और राज्य क्षेत्र", orig: "भारत, अर्थात इंडिया, राज्यों का संघ होगा।", easy: "हमारे देश के दो आधिकारिक नाम हैं - भारत और इंडिया। यह अलग-अलग राज्यों से मिलकर बना है।", eg: "जैसे यूपी, एमपी, बिहार सब मिलकर एक भारत देश बनाते हैं।" },
+            { num: 2, title: "नए राज्यों का प्रवेश या स्थापना", orig: "संसद विधि द्वारा नए राज्यों का संघ में प्रवेश कर सकेगी।", easy: "संसद कानून बनाकर बाहरी क्षेत्रों को भारत में शामिल कर सकती है।", eg: "जैसे 1975 में सिक्किम भारत का हिस्सा बना।" },
+            { num: 3, title: "नए राज्यों का निर्माण और सीमाओं में परिवर्तन", orig: "संसद राज्यों को मिलाकर या अलग करके नए राज्य बना सकती है।", easy: "संसद भारत के अंदर के राज्यों के टुकड़े करके नया राज्य बना सकती है या नाम बदल सकती है।", eg: "जैसे उत्तर प्रदेश से अलग करके उत्तराखंड बनाया गया।" },
+            { num: 4, title: "पहली और चौथी अनुसूची के संशोधन", orig: "अनुच्छेद 2 और 3 के नियम साधारण बहुमत से पास होंगे।", easy: "नए राज्य बनाने के लिए सरकार को भारी कानूनी उलझनों की ज़रूरत नहीं, साधारण वोटिंग काफी है।", eg: "साधारण प्रक्रिया द्वारा राज्यों की सीमाओं को बदला जा सकता है।" },
+            { num: 5, title: "संविधान के प्रारंभ पर नागरिकता", orig: "संविधान लागू होने पर भारत में रहने वाले सभी लोग नागरिक होंगे।", easy: "26 जनवरी 1950 को जो लोग भारत के मूल निवासी थे, उन्हें सीधे नागरिकता मिल गई।", eg: "गणतंत्र दिवस के समय यहाँ रह रहे लोगों को पक्का नागरिक माना गया।" },
+            { num: 14, title: "कानून के समक्ष समानता", orig: "राज्य किसी व्यक्ति को कानून के सामने समानता से वंचित नहीं करेगा।", easy: "कानून की नजर में देश का हर एक नागरिक चाहे अमीर हो या गरीब, सब बराबर हैं।", eg: "एक जैसे अपराध के लिए अमीर और गरीब दोनों को एक जैसी ही सजा मिलेगी।" },
+            { num: 15, title: "भेदभाव का निषेध", orig: "राज्य किसी नागरिक से धर्म, जाति, लिंग के आधार पर भेदभाव नहीं करेगा।", easy: "कोई भी संस्था या व्यक्ति जाति या धर्म देखकर आपके साथ भेदभाव नहीं कर सकता।", eg: "किसी भी दुकान या पार्क में जाने से किसी को रोका नहीं जा सकता।" }
+        ];
+
+        for(let i=1; i<=35; i++) {
+            if(!articlesData.find(a => a.num === i)) {
+                articlesData.push({ num: i, title: "अनुच्छेद " + i, orig: "अनुच्छेद " + i + " का मूल कानूनी पाठ यहाँ प्रदर्शित होगा।", easy: "अनुच्छेद " + i + " का सरल और आसान हिंदी अनुवाद यहाँ दिखेगा।", eg: "आम जिंदगी से जुड़ा उदाहरण।" });
+            }
+        }
+        articlesData.sort((a,b) => a.num - b.num);
+
+        // क्विज़ का प्रश्न बैंक (Questions Bank)
+        const quizQuestions = [
+            { q: "अनुच्छेद 1 के अनुसार भारत क्या है?", o: ["राज्यों का संघ", "एकल राज्य", "राज्यों का समूह", "इनमें से कोई नहीं"], a: 0 },
+            { q: "कानून के सामने सब बराबर हैं, यह किस अनुच्छेद में है?", o: ["अनुच्छेद 12", "अनुच्छेद 14", "अनुच्छेद 15", "अनुच्छेद 20"], a: 1 },
+            { q: "संसद को नए राज्य बनाने का अधिकार किस अनुच्छेद से मिलता है?", o: ["अनुच्छेद 1", "अनुच्छेद 2", "अनुच्छेद 3", "अनुच्छेद 5"], a: 2 },
+            { q: "भारत में किस प्रकार की नागरिकता (Citizenship) है?", o: ["दोहरी नागरिकता", "एकल नागरिकता", "दोनों", "कोई नहीं"], a: 1 },
+            { q: "जाति, धर्म या लिंग के आधार पर भेदभाव को कौन सा अनुच्छेद रोकता है?", o: ["अनुच्छेद 15", "अनुच्छेद 14", "अनुच्छेद 4", "अनुच्छेद 1"], a: 0 }
+        ];
+
+        let currentQuestionIndex = 0;
+        let userScore = 0;
+        let canAnswer = true;
+
+        // स्प्लैश स्क्रीन टाइमर
+        setTimeout(() => {
+            const splash = document.getElementById('splash-screen');
+            if(splash) { splash.style.opacity = 0; setTimeout(() => splash.style.display = 'none', 500); }
+        }, 2000);
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active-screen'));
+            document.getElementById(id).classList.add('active-screen');
+            document.getElementById('global-nav').style.display = (id==='home-screen' || id==='parts-screen') ? 'flex' : 'none';
+        }
+
+        function showArticlesScreen(start, end, title) {
+            document.getElementById('articles-screen-title').innerText = title;
+            const container = document.getElementById('articles-list-container');
+            container.innerHTML = "";
+            articlesData.filter(a => a.num >= start && a.num <= end).forEach(a => {
+                container.innerHTML += `<div class="list-item" onclick="openDetail(${a.num})"><div><h4>Article ${a.num}</h4><p>${a.title}</p></div><i class="fa-solid fa-chevron-right" style="color:#888"></i></div>`;
+            });
+            showScreen('articles-screen');
+        }
+
+        function openDetail(num) {
+            const a = articlesData.find(item => item.num === num);
+            if(a) {
+                document.getElementById('detail-title').innerText = "Article " + a.num;
+                document.getElementById('text-original').innerText = a.orig;
+                document.getElementById('text-easy').innerText = a.easy;
+                document.getElementById('text-example').innerText = a.eg;
+                showScreen('detail-screen');
+            }
+        }
+
+        // क्विज़ शुरू करने का लॉजिक
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            userScore = 0;
+            document.getElementById('quiz-area').style.display = "block";
+            document.getElementById('result-area').style.display = "none";
+            showScreen('quiz-screen');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            canAnswer = true;
+            document.getElementById('next-button').style.display = "none";
+            
+            const currentQ = quizQuestions[currentQuestionIndex];
+            document.getElementById('question-number').innerText = `Question ${currentQuestionIndex + 1}/${quizQuestions.length}`;
+            document.getElementById('score-counter').innerText = `Score: ${userScore}`;
+            document.getElementById('question-element').innerText = currentQ.q;
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = "";
+            
+            currentQ.o.forEach((option, index) => {
+                optionsContainer.innerHTML += `<button class="option-btn" onclick="checkAnswer(${index}, this)">${option}</button>`;
+            });
+        }
+
+        function checkAnswer(selectedIndex, btnElement) {
+            if(!canAnswer) return;
+            canAnswer = false;
+            
+            const currentQ = quizQuestions[currentQuestionIndex];
+            const allButtons = document.getElementById('options-container').getElementsByClassName('option-btn');
+            
+            if(selectedIndex === currentQ.a) {
+                btnElement.classList.add('correct');
+                userScore++;
+                document.getElementById('score-counter').innerText = `Score: ${userScore}`;
+            } else {
+                btnElement.classList.add('wrong');
+                allButtons[currentQ.a].classList.add('correct'); // सही जवाब को हरा दिखाओ
+            }
+            
+            document.getElementById('next-button').style.display = "block";
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if(currentQuestionIndex < quizQuestions.length) {
+                loadQuestion();
+            } else {
+                // क्विज़ समाप्त
+                document.getElementById('quiz-area').style.display = "none";
+                document.getElementById('result-area').style.display = "block";
+                document.getElementById('final-score-text').innerText = `आपका स्कोर: ${userScore}/${quizQuestions.length}`;
+            }
+        }
+
+        function searchFunction() {
+            const query = document.getElementById('searchArticles').value.toLowerCase().trim();
+            const results = document.getElementById('search-results-list');
+            const grid = document.getElementById('main-grid');
+            
+            if(query === "") { results.innerHTML = ""; grid.style.display = "grid"; return; }
+            grid.style.display = "none";
+            results.innerHTML = "<h4>खोज के परिणाम:</h4>";
+            
+            articlesData.forEach(a => {
+                if(a.title.toLowerCase().includes(query) || a.num.toString() === query) {
+                    results.innerHTML += `<div class="list-item" onclick="openDetail(${a.num})"><div><h4>Article ${a.num}</h4><p>${a.title}</p></div><i class="fa-solid fa-chevron-right" style="color:#888"></i></div>`;
+                }
+            });
+        }
+    </script>
+</body>
+</html>
